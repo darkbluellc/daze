@@ -19,6 +19,8 @@ export type ContactDelta = {
   upserts: NormalizedContact[];
   /** externalIds removed at the source since the last sync. */
   deletedExternalIds: string[];
+  /** Total source records examined (incl. those without a birthday). */
+  scanned: number;
   /** Opaque token to persist for the next incremental sync. */
   nextSyncToken?: string | null;
   /** Identity of the connected account (set on first sync). */

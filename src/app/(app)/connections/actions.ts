@@ -103,11 +103,10 @@ export async function syncGoogleNowAction(
     const s = await syncContactSource(sourceId);
     revalidatePath("/birthdays");
     revalidatePath("/connections");
+    const withBirthday = s.created + s.updated;
     return {
       ok: true,
-      message: `Synced: ${s.created} new, ${s.updated} updated${
-        s.newBirthdays ? `, ${s.newBirthdays} new birthday(s)` : ""
-      }.`,
+      message: `Scanned ${s.scanned} contact${s.scanned === 1 ? "" : "s"}; ${withBirthday} with a birthday (${s.created} new, ${s.updated} updated).`,
     };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Sync failed." };

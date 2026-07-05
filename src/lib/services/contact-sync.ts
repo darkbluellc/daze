@@ -9,6 +9,7 @@ import {
 } from "@/lib/services/connection-alerts";
 
 export type SyncSummary = {
+  scanned: number; // total contacts examined at the source
   created: number;
   updated: number;
   deleted: number;
@@ -59,6 +60,7 @@ export async function syncContactSource(sourceId: string): Promise<SyncSummary> 
     });
 
     const summary: SyncSummary = {
+      scanned: delta.scanned,
       created: 0,
       updated: 0,
       deleted: 0,
@@ -143,6 +145,12 @@ export async function syncContactSource(sourceId: string): Promise<SyncSummary> 
         alertSentAt: null, // recovered — re-arm alerting
       },
     });
+
+    console.log(
+      `[daze:contact-sync] source=${source.id} scanned=${summary.scanned} ` +
+        `withBirthday(created=${summary.created} updated=${summary.updated}) ` +
+        `deleted=${summary.deleted} newBirthdays=${summary.newBirthdays}`,
+    );
 
     return summary;
   } catch (err) {

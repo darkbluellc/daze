@@ -53,7 +53,7 @@ function pickBirthday(
   return null;
 }
 
-function normalize(person: people_v1.Schema$Person): NormalizedContact | null {
+export function normalize(person: people_v1.Schema$Person): NormalizedContact | null {
   const birthday = pickBirthday(person);
   if (!birthday) return null; // only birthday-bearing contacts are notifiable
 
@@ -86,6 +86,7 @@ export class GoogleContactProvider implements ContactProvider {
 
     const upserts: NormalizedContact[] = [];
     const deletedExternalIds: string[] = [];
+    let scanned = 0;
     let nextSyncToken: string | null | undefined;
     let pageToken: string | undefined;
     let useSyncToken = input.syncToken ?? undefined;
@@ -108,12 +109,14 @@ export class GoogleContactProvider implements ContactProvider {
           pageToken = undefined;
           upserts.length = 0;
           deletedExternalIds.length = 0;
+          scanned = 0;
           continue;
         }
         throw err;
       }
 
       for (const person of res.data.connections ?? []) {
+        scanned += 1;
         if (person.metadata?.deleted) {
           if (person.resourceName) deletedExternalIds.push(person.resourceName);
           continue;
@@ -126,6 +129,6 @@ export class GoogleContactProvider implements ContactProvider {
       nextSyncToken = res.data.nextSyncToken ?? nextSyncToken;
     } while (pageToken);
 
-    return { upserts, deletedExternalIds, nextSyncToken };
+    return { upserts, deletedExternalIds, scanned, nextSyncToken };
   }
 }
