@@ -9,10 +9,36 @@ import type {
 
 const PERSON_FIELDS = "names,birthdays,metadata";
 
-/** True when the People API rejected our syncToken (must do a full resync). */
-function isExpiredSyncToken(err: unknown): boolean {
-  const code = (err as { code?: number; status?: number })?.code;
-  return code === 410;
+/**
+ * True when the People API rejected our syncToken (must do a full resync). The
+ * API reports this inconsistently — HTTP 410, or 400 with an EXPIRED_SYNC_TOKEN
+ * reason / "Sync token is expired" message — so match broadly.
+ */
+export function isExpiredSyncToken(err: unknown): boolean {
+  const e = err as {
+    code?: number | string;
+    message?: string;
+    response?: { data?: { error?: { status?: string; message?: string } } };
+    errors?: Array<{ reason?: string; message?: string }>;
+  };
+
+  const code = typeof e?.code === "string" ? Number(e.code) : e?.code;
+  if (code === 410) return true;
+
+  if ((e?.errors ?? []).some((x) => x?.reason === "EXPIRED_SYNC_TOKEN")) {
+    return true;
+  }
+
+  const text = [
+    e?.message,
+    e?.response?.data?.error?.message,
+    ...(e?.errors ?? []).map((x) => x?.message),
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  return text.includes("sync token");
 }
 
 function pickBirthday(
