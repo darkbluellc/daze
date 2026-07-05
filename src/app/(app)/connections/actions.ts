@@ -100,13 +100,21 @@ export async function syncGoogleNowAction(
   }
 
   try {
+    // A manual sync is a FULL resync: drop the incremental token so we re-fetch
+    // every contact (the background worker stays incremental). This makes the
+    // reported counts meaningful and recovers from a bad token.
+    await prisma.contactSource.update({
+      where: { id: sourceId },
+      data: { syncToken: null },
+    });
+
     const s = await syncContactSource(sourceId);
     revalidatePath("/birthdays");
     revalidatePath("/connections");
     const withBirthday = s.created + s.updated;
     return {
       ok: true,
-      message: `Scanned ${s.scanned} contact${s.scanned === 1 ? "" : "s"}; ${withBirthday} with a birthday (${s.created} new, ${s.updated} updated).`,
+      message: `Scanned ${s.scanned} contact${s.scanned === 1 ? "" : "s"}; ${withBirthday} with a birthday.`,
     };
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Sync failed." };
